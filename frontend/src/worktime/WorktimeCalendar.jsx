@@ -6,6 +6,10 @@ const monthName = (m) =>
   new Intl.DateTimeFormat('fi-FI', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
     new Date(`${m}-01T12:00Z`),
   );
+const shiftClockTimes = (shifts) =>
+  shifts.map(
+    (shift) => `${localTime(shift.start).slice(11, 16)}–${localTime(shift.end).slice(11, 16)}`,
+  );
 export function WorktimeCalendar({
   entries,
   result,
@@ -85,7 +89,7 @@ export function WorktimeCalendar({
             type="button"
             aria-pressed={selected === day.date}
             className={`wt-calendar-day wt-calendar-${day.intensity} ${!day.inMonth ? 'wt-calendar-outside' : ''} ${day.today ? 'wt-calendar-today' : ''}`}
-            aria-label={`${day.date}, ${day.status}${day.minutes ? `, ${formatMinutes(day.minutes)}` : ''}${day.movement !== null ? `, saldon muutos ${formatSignedMinutes(day.movement)}` : ''}`}
+            aria-label={`${day.date}, ${day.shifts.length ? shiftClockTimes(day.shifts).join(', ') : day.status}${day.minutes ? `, ${formatMinutes(day.minutes)}` : ''}${day.movement !== null ? `, saldon muutos ${formatSignedMinutes(day.movement)}` : ''}`}
             onClick={() => setSelected(day.date)}
           >
             <span className="wt-calendar-number">
@@ -98,7 +102,15 @@ export function WorktimeCalendar({
               )}
             </span>
             <strong>{day.minutes ? formatMinutes(day.minutes) : '—'}</strong>
-            <span className="wt-calendar-status">{day.status}</span>
+            {day.shifts.length ? (
+              day.shifts.map((shift) => (
+                <span className="wt-calendar-shift-time" key={shift.id}>
+                  {localTime(shift.start).slice(11, 16)}–{localTime(shift.end).slice(11, 16)}
+                </span>
+              ))
+            ) : (
+              <span className="wt-calendar-status">{day.status}</span>
+            )}
             {day.movement !== null && <small>Saldo {formatSignedMinutes(day.movement)}</small>}
           </button>
         ))}

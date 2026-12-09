@@ -77,8 +77,14 @@
   font-size: 12px;
 }
 .wt-calendar-status,
+.wt-calendar-shift-time,
 .wt-calendar-day small {
   font-size: 12px;
+}
+.wt-calendar-shift-time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  white-space: nowrap;
 }
 .wt-calendar-detail {
   margin-top: 18px;
@@ -97,7 +103,8 @@
   .wt-page .wt-calendar-day strong {
     font-size: 13px;
   }
-  .wt-calendar-status {
+  .wt-calendar-status,
+  .wt-calendar-shift-time {
     font-size: 10px;
   }
   .wt-calendar-day small {
