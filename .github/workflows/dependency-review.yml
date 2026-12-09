@@ -1,28 +1,32 @@
-name: Dependency review
+name: Application and dependency checks
 on:
   push:
-    branches: [codex/worktime-calendar-security]
-    paths: ['frontend/package*.json', '.github/workflows/dependency-review.yml']
+    branches: [main, codex/worktime-calendar-security]
+    paths: ['frontend/**', '.github/workflows/dependency-review.yml']
+  pull_request:
+    paths: ['frontend/**', '.github/workflows/dependency-review.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  audit:
+  verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: '24'
-      - name: Resolve targeted security fixes and verify
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install locked dependencies
         working-directory: frontend
-        shell: bash
-        run: |
-          npm pkg set devDependencies.vite=8.4.2 'overrides.@grpc/grpc-js=1.14.5' overrides.websocket-driver=0.8.3
-          npm install --package-lock-only --ignore-scripts
-          npm audit fix --package-lock-only --ignore-scripts || true
-          npm ci
-          npm test
-          npm run build
-          npm audit --json > audit.json || true
-          node -e 'const fs=require("fs"),z=require("zlib");console.log("PACKAGE_JSON_START");console.log(JSON.stringify(JSON.parse(fs.readFileSync("package.json"))));console.log("PACKAGE_JSON_END");console.log("LOCKFILE_START");const s=z.gzipSync(fs.readFileSync("package-lock.json")).toString("base64");for(let i=0;i<s.length;i+=4000)console.log(s.slice(i,i+4000));console.log("LOCKFILE_END");console.log("AUDIT_REPORT_START");const a=JSON.parse(fs.readFileSync("audit.json"));console.log(JSON.stringify(a));console.log("AUDIT_REPORT_END");if(a.error||a.metadata.vulnerabilities.total)process.exit(1)'
+        run: npm ci
+      - name: Test
+        working-directory: frontend
+        run: npm test
+      - name: Production build
+        working-directory: frontend
+        run: npm run build
+      - name: Audit production and development dependencies
+        working-directory: frontend
+        run: npm audit --audit-level=low

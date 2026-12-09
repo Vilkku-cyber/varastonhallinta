@@ -11,9 +11,12 @@ export function applyOperation(previous, operation) {
   state.entries ||= {};
   state.history ||= {};
   state.revision ||= 0;
+  // Detach live fields from snapshots written by older versions before updating.
+  if (state.active) state.active = structuredClone(state.active);
+  if (state.rest) state.rest = structuredClone(state.rest);
   const before = structuredClone(state.entries);
-  const activeBefore = state.active || null;
-  const settingsBefore = state.settings || null;
+  const activeBefore = structuredClone(state.active || null);
+  const settingsBefore = structuredClone(state.settings || null);
   const restBefore = structuredClone(state.rest || null);
   const { at, id, actor } = operation;
   if (operation.type === 'rest') {
@@ -29,6 +32,7 @@ export function applyOperation(previous, operation) {
         basis: String(operation.review.basis || ''),
         reason: String(operation.review.reason || '').slice(0, 2000),
         deferralReason: String(operation.review.deferralReason || '').slice(0, 2000),
+        autoAllocate: operation.review.autoAllocate !== false,
         minutes: Number(operation.review.minutes || 0),
         at,
         actor,
@@ -55,6 +59,16 @@ export function applyOperation(previous, operation) {
     };
   } else if (operation.type === 'save') {
     for (const item of operation.entries) {
+      if (
+        !item ||
+        typeof item.id !== 'string' ||
+        !item.id ||
+        /[.#$\[\]/]/.test(item.id) ||
+        ['__proto__', 'constructor', 'prototype'].includes(item.id)
+      )
+        throw new Error('Merkinnän tunniste ei ole kelvollinen.');
+      if (state.active?.id === item.id)
+        throw new Error('Lopeta käynnissä oleva ajastin ennen saman merkinnän muokkaamista.');
       const existing = state.entries[item.id];
       if ((existing?.revision || 0) !== (item.revision || 0))
         throw new Error(
@@ -117,7 +131,7 @@ export function applyOperation(previous, operation) {
     if (state.active) state.active.revision += 1;
   }
   state.revision += 1;
-  state.history[id] = {
+  state.history[id] = structuredClone({
     id,
     at,
     actor,
@@ -150,6 +164,6 @@ export function applyOperation(previous, operation) {
       Object.entries(state.entries).map(([key, entry]) => [key, entry.revision]),
     ),
     ruleSnapshot: RULES,
-  };
+  });
   return state;
 }

@@ -56,7 +56,7 @@ export const RULES_V4 = Object.freeze({
   defaultWorkDays: [1, 2, 3, 4, 5],
 });
 
-export const RULES = Object.freeze({
+export const RULES_V5 = Object.freeze({
   ...RULES_V4,
   id: 'fi-general-2026-11-19-v5',
   checkedAt: '2026-11-19',
@@ -69,4 +69,11 @@ export const RULES = Object.freeze({
   dailyRestReplacement: 'confirmed-exception-and-actual-continuous-rest-within-14-days',
   sourceNotice:
     'Yleistyöaika ilman TES-lisiä. Lepopoikkeuksen peruste ja korvaavan levon toteutuminen vahvistetaan erikseen.',
+});
+
+export const RULES = Object.freeze({
+  ...RULES_V5,
+  id: 'fi-general-2026-12-09-v6',
+  checkedAt: '2026-12-09',
+  dailyRestReplacement: 'reviewed-grounds-closed-recorded-gaps-no-overlap-v2',
 });

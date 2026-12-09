@@ -1,4 +1,5 @@
 import { type State, statusLabels } from './model.ts';
+import { validateWorktime } from '../worktime/data.js';
 export function parseBackup(raw: unknown): { state: State; source: unknown } {
   const r = raw as { format?: string; version?: number; state?: State; legacySource?: unknown };
   if (r?.format !== 'av-arsenal-backup' || r.version !== 2 || r.state?.schemaVersion !== 2)
@@ -117,5 +118,6 @@ export function parseBackup(raw: unknown): { state: State; source: unknown } {
       }
     }
   }
+  validateWorktime(s.worktime);
   return { state: structuredClone(s), source: r.legacySource ?? null };
 }

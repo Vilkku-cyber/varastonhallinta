@@ -9,6 +9,7 @@ function Debt({ debt, report, perform, revision, disabled }) {
     reason: '',
     deferralReason: '',
     minutes: 0,
+    autoAllocate: true,
     ...debt.review,
     basis: debt.type === 'daily' ? 'continuity25' : 'exception28',
   });
@@ -103,6 +104,16 @@ function Debt({ debt, report, perform, revision, disabled }) {
           />{' '}
           Poikkeuksen edellytykset on tarkistettu ja korvaustarve vahvistettu
         </label>
+        <label className="wt-check">
+          <input
+            type="checkbox"
+            checked={review.autoAllocate !== false}
+            onChange={(e) => field('autoAllocate', e.target.checked)}
+            disabled={disabled}
+          />
+          Kohdista korvaava lepo automaattisesti kirjattujen työvuorojen välisistä toteutuneista
+          lepojaksoista. Työ ja mahdollinen varallaolo on tarkistettu.
+        </label>
         <button disabled={disabled}>Tallenna peruste</button>
       </form>
       {debt.confirmed && debt.remaining > 0 && (
@@ -194,8 +205,9 @@ function Debt({ debt, report, perform, revision, disabled }) {
         </form>
       )}
       {debt.receipts.map((receipt) => (
-        <p key={receipt.at}>
-          Korvaus {stamp(receipt.start)} – {stamp(receipt.end)}: {formatMinutes(receipt.minutes)}
+        <p key={receipt.id || receipt.at}>
+          {receipt.source === 'automatic' ? 'Automaattisesti kohdistettu' : 'Korvaus'}{' '}
+          {stamp(receipt.start)} – {stamp(receipt.end)}: {formatMinutes(receipt.minutes)}
         </p>
       ))}
       <p>
@@ -255,8 +267,9 @@ export function RestOverview({ report, state, perform, disabled = false, compact
           <p>
             Tapahtuman kiire ei yksin vahvista poikkeuksen laillisuutta. Vuorokausilevon korvaus
             annetaan ensisijaisesti seuraavan levon yhteydessä, painavasta työn järjestelysyystä
-            viimeistään 14 vrk:ssa. Vapaapäivä ei automaattisesti kuittaa vajetta. Lakisääteinen
-            korvaava lepo seurataan erillään ylityön vapaasaldosta.
+            viimeistään 14 vrk:ssa. Perusteiden vahvistamisen jälkeen korvaus kohdistuu riittäviin,
+            kahden kirjatun työvuoron väliin jääviin lepojaksoihin. Avoin vapaa tai tuleva vuoro ei
+            kuittaa vajetta. Lakisääteinen korvaava lepo seurataan erillään ylityön vapaasaldosta.
           </p>
           <details>
             <summary>Viikkolevon 14 vrk jaksot</summary>

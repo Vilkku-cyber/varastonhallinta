@@ -16,6 +16,8 @@ import './Worktime.css';
 import { BalanceOverview } from './BalanceOverview.jsx';
 import { calculateRest } from './rest.js';
 import { RestOverview } from './RestOverview.jsx';
+import { WorktimeCalendar } from './WorktimeCalendar.jsx';
+import { inspectWorktime } from './data.js';
 
 function MealChoice({ meal, minutes, onChange, disabled }) {
   return (
@@ -141,6 +143,14 @@ export function WorktimeView({ store }) {
   const restReport = useMemo(
     () => calculateRest(entries, now, state.active, state.rest, state.settings),
     [state.entries, state.active, state.rest, state.settings, Math.floor(now / 60000)],
+  );
+  const dataReview = useMemo(
+    () =>
+      inspectWorktime(
+        { people: { current: { name: 'Valittu käyttäjä' } }, records: { current: state } },
+        now,
+      ),
+    [state, Math.floor(now / 60000)],
   );
   const activeBreaks = active
     ? [
@@ -339,6 +349,48 @@ export function WorktimeView({ store }) {
             : undefined
         }
       />
+      <WorktimeCalendar
+        entries={entries}
+        result={result}
+        now={now}
+        active={active}
+        disabled={unavailable}
+        onEdit={edit}
+        onCreate={(date) => {
+          setForm({ ...freshForm(), date, start: `${date}T08:00`, end: `${date}T16:00` });
+          setCopyDates([]);
+          setMode('manual');
+          setFormError('');
+          setMessage('');
+          editorRef.current?.scrollIntoView({ behavior: 'smooth' });
+        }}
+      />
+      <details className="wt-panel">
+        <summary>
+          Tietojen tarkistus · {dataReview.entries} työmerkintää ·{' '}
+          {dataReview.issues.length
+            ? `${dataReview.issues.length} tarkistettavaa`
+            : 'ei havaittuja rakenne- tai päällekkäisyysvirheitä'}
+        </summary>
+        <p>
+          Tarkistus lukee valitun käyttäjän nykyiset merkinnät. Se ei muuta aikoja, saldoa tai
+          historiaa.
+        </p>
+        {dataReview.issues.map((issue, i) => (
+          <p key={i}>
+            {issue.text}
+            {issue.entryId && state.entries[issue.entryId] && (
+              <button
+                type="button"
+                disabled={unavailable}
+                onClick={() => edit(state.entries[issue.entryId])}
+              >
+                Avaa merkintä
+              </button>
+            )}
+          </p>
+        ))}
+      </details>
       <details className="wt-panel">
         <summary>
           Lepoaikojen seuranta · korvaamatta {formatMinutes(restReport.remaining)} · tarkistamatta{' '}

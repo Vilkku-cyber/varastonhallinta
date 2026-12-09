@@ -119,3 +119,25 @@ test('meal and rest reviews share employee storage, backup and transaction confl
     await b.dispose();
   }
 });
+
+test('backup restoration rejects broken worktime atomically and accepts Firebase omitted empty fields', () => {
+  const state = initialDemo(null)!;
+  const entry = {
+    id: 'one',
+    kind: 'work',
+    revision: 1,
+    start: toInstant('2026-11-16T08:00'),
+    end: toInstant('2026-11-16T16:00'),
+  };
+  state.worktime = {
+    people: { worker: { name: 'Testi' } },
+    records: { worker: { revision: 1, entries: { one: entry } } },
+  };
+  const backup = { format: 'av-arsenal-backup', version: 2, state };
+  const restored = parseBackup(backup);
+  assert.deepEqual(restored.state.worktime, state.worktime);
+  const broken = structuredClone(backup);
+  (broken.state.worktime!.records.worker as any).entries.one.end = 'invalid';
+  assert.throws(() => parseBackup(broken));
+  assert.equal((backup.state.worktime!.records.worker as any).entries.one.end, entry.end);
+});

@@ -1,4 +1,5 @@
 import { addDays, dateKey, toInstant, weekKey } from './engine.js';
+import { RULES } from './rules.js';
 
 const MIN = 60000;
 const instant = (date) => Date.parse(toInstant(`${date}T00:00`));
@@ -61,6 +62,8 @@ export function calculateRest(
   settings = {},
   weeklyReserved = null,
 ) {
+  records ||= {};
+  settings ||= {};
   const work = entries.filter((e) => !e.deleted && e.kind !== 'off' && Date.parse(e.start) < now);
   const intervals = merge([
     ...work.flatMap((e) => workIntervals(e, now)),
@@ -167,7 +170,7 @@ export function calculateRest(
       Number(b.debtId.startsWith('daily-')) - Number(a.debtId.startsWith('daily-')) ||
       a.at.localeCompare(b.at),
   );
-  const usedIntervals = [];
+  const occupied = [];
   const dailyReplacementIntervals = [];
   const invalidAllocations = [];
   for (const debt of debts) {
@@ -191,7 +194,7 @@ export function calculateRest(
     debt.repaid = 0;
     debt.receipts = [];
   }
-  for (const allocation of allocations) {
+  const assign = (allocation) => {
     const debt = debts.find((d) => d.id === allocation.debtId);
     const start = Date.parse(allocation.start),
       end = Date.parse(allocation.end);
@@ -199,9 +202,11 @@ export function calculateRest(
     // Reserve ordinary rest separately. For weekly replacement reserve 35h.
     // For a daily replacement interval >=35h reserve all 35h to avoid consuming weekly rest.
     const baseline = debt?.type === 'weekly' || end - start >= 2100 * MIN ? 2100 : 660;
-    const prior = usedIntervals
-      .filter((x) => start < x.end && end > x.start)
-      .reduce((sum, x) => sum + x.minutes, 0);
+    const baseEnd = start + baseline * MIN;
+    const baselineFree = !occupied.some(([a, b]) => a < baseEnd && b > start);
+    const slot = gaps(merge(occupied.map((i) => [...i])), baseEnd, end).find(
+      ([a, b]) => (b - a) / MIN + 1e-8 >= minutes,
+    );
     const gap = gaps(intervals, intervals[0]?.[0] ?? now, now).find(
       ([a, b]) => start >= a && end <= b,
     );
@@ -219,17 +224,57 @@ export function calculateRest(
       Number.isFinite(minutes) &&
       minutes > 0 &&
       minutes <= debt.required - debt.repaid &&
-      (end - start) / MIN >= baseline + prior + minutes &&
+      baselineFree &&
+      slot &&
       (!deferred || debt.review.deferralReason?.trim());
     if (valid) {
       debt.repaid += minutes;
       debt.receipts.push(allocation);
-      usedIntervals.push({ start, end, minutes });
+      const segment = [slot[0], slot[0] + minutes * MIN];
+      occupied.push(segment);
       // A daily replacement is additional to normal weekly rest. Reserve its
-      // actual tail segment so a 35h gap cannot also repay daily-rest deficits.
-      if (debt.type === 'daily')
-        dailyReplacementIntervals.push([end - (prior + minutes) * MIN, end - prior * MIN]);
-    } else invalidAllocations.push(allocation);
+      // dedicated segment so a 35h gap cannot also repay daily-rest deficits.
+      if (debt.type === 'daily') dailyReplacementIntervals.push(segment);
+      return true;
+    }
+    return false;
+  };
+  for (const allocation of allocations) {
+    if (!assign(allocation)) invalidAllocations.push(allocation);
+  }
+  // Only measured gaps bounded by two recorded work intervals can be used
+  // automatically. A trailing empty calendar or a future shift is no evidence.
+  const closedGaps = gaps(intervals, intervals[0]?.[0] ?? now, now).filter(
+    ([a, b]) =>
+      b <= now &&
+      (work.some((e) => Date.parse(e.end) <= now && workIntervals(e, now).some(([s]) => s === b)) ||
+        (active && Date.parse(active.start) === b)),
+  );
+  for (const debt of [...debts].sort(
+    (a, b) => a.deadline.localeCompare(b.deadline) || a.start - b.start,
+  )) {
+    if (!debt.confirmed || debt.review.autoAllocate === false || debt.repaid >= debt.required)
+      continue;
+    for (const [from, to] of closedGaps) {
+      if (from < debt.end) continue;
+      const deadlineEnd = instant(addDays(debt.deadline, 1));
+      const end = Math.min(to, deadlineEnd);
+      if (end <= from) continue;
+      const minutes = debt.required - debt.repaid;
+      const receipt = {
+        id: `auto-${debt.id}-${from}`,
+        debtId: debt.id,
+        source: 'automatic',
+        start: new Date(from).toISOString(),
+        end: new Date(end).toISOString(),
+        minutes,
+        at: new Date(to).toISOString(),
+        ruleVersion: RULES.id,
+        reviewedAt: debt.review.at || null,
+        evidence: { start: new Date(from).toISOString(), end: new Date(to).toISOString() },
+      };
+      if (assign(receipt)) break;
+    }
   }
   if (weeklyReserved === null && dailyReplacementIntervals.length)
     return calculateRest(entries, now, active, records, settings, dailyReplacementIntervals);

@@ -127,3 +127,64 @@ säilyvät vanhat/uudet lepojen tiedot, laskelma, tekijä, kohde ja sääntöver
 Kohdistuksen poistaminen on korjaus, jonka alkuperäinen tieto säilyy historiassa.
 
 Lähde: [Työaikalaki 872/2019, 3, 20–21, 24–25 ja 27–28 §](https://www.finlex.fi/fi/lainsaadanto/2019/872), tarkistettu 19.11.2026.
+
+## Kalenteri, datan tarkistus ja automaattinen kohdistus (9.12.2026)
+
+Sääntöversio v6 säilyttää 8/40 h laskennan, ruokailuvalinnat ja vapaasaldon.
+Yhteenvedon jälkeen näkyy kuukausikalenteri, jonka päivistä avautuvat merkinnät,
+tavoite, korotusosat ja saldon muutos. Päivää voi korjata tai kirjata suoraan.
+Yli 8 h ja yli 10 h päivät erottuvat väreillä. Seurannan alkamisen jälkeinen
+päättynyt säännöllinen arkipäivä ilman kirjausta näkyy tarkistettavana;
+merkintä ei väitä, että päivä olisi varmasti unohtunut. Saldossa päivä on
+edelleen sovitun mallin mukainen vapaa. Tulevat päivät ja yövuoron keskeneräiset
+päivät erotetaan. Näkymä käyttää samoja minuuttimääriä ja saldoerittelyä kuin
+yhteenveto, myös jaetuissa vuoroissa ja Suomen kesäaikasiirtymissä.
+
+Tietojen tarkistus on lukutoiminto valitun työntekijän aineistolle. Se tarkistaa
+rakenteen, päällekkäisyydet, tulevaisuuteen päättyvät merkinnät ja pitkään
+käynnissä olleen ajastimen. Varmuuskopion palautus tarkistaa nyt myös työaikojen,
+asetusten, ajastimen, historiarivien sekä lepoperusteiden ja -kohdistusten
+rakenteet. Firebase voi edelleen jättää tyhjät kentät pois. Tallennetut ajat
+eivät muutu tarkistuksessa. Päällekkäisyyttä ei korjata pudottamalla tunteja.
+
+Korjattu historiatilannekuvien viittausvirhe: ajastimen ennen-tila ja kokonainen
+historiatapahtuma kopioidaan erilleen nykytilasta. Myöhempi lepojen muutos tai
+ajastimen tauko ei enää muuta aiempaa tilannekuvaa. Vanhaa jo tallennettua
+historiaa ei rekonstruoida tai ylikirjoiteta. Käynnissä olevan ajastimen
+tunnisteella ei voi tallentaa erillistä manuaalista vuoroa sen päälle.
+
+Vahvistetun poikkeusperusteen jälkeen korvaava lepo voidaan kohdistaa
+automaattisesti; toiminnon voi poistaa käytöstä kyseisen havainnon perusteista.
+Vanhat vahvistetut perusteet käyttävät samaa laskentaa, ellei automaattista
+kohdistusta ole erikseen kielletty. Automaattinen kuitti on laskennallinen,
+sääntöversion sisältävä erittely, eikä se lisää tai muuta työmerkintöjä.
+Tallennushetken laskelma säilyttää myös nämä kuitit historiassa.
+
+- Ehdokkaana on todellinen yhtäjaksoinen lepo työmerkintöjen välissä.
+  Jakson päättävä seuraava työvuoro on päättynyt kirjaus tai aidosti aloitettu
+  ajastin. Tulevan tai keskeneräiseksi tallennetun vuoron ennuste ei riitä.
+  Pelkkä kalenterin vapaapäivä tai viimeisen vuoron jälkeinen avoin aukko ei
+  tuota automaattista kuittausta.
+- Poikkeuksen vahvistus, määräaika, seuraavan levon ensisijaisuus ja tarvittaessa
+  painava siirtoperuste tarkistetaan edelleen. Työ ja mahdollinen varallaolo
+  on tarkistettava perusteen yhteydessä. Viikkolevon korvausmäärää tai sen
+  antamista säännöllistä työaikaa lyhentämällä ei päätellä ylityötunneista.
+- Normaali 11 h / 35 h lepo varataan ensin. Automaattinen kohdistus käyttää
+  jäljellä olevan korvauksen yhdessä riittävän pitkässä jaksossa. Käsin tehdyt
+  kohdistukset huomioidaan ensin, ja kaikki kohdistukset jakavat saman kapasiteetin.
+  Kohdistetut lisäosat ovat erillisiä yhtenäisiä aikavälejä, joten eri päättymisaikoja
+  sisältävät kuitit eivät voi käyttää samaa lepo-osaa kahdesti.
+- Jos vuorot muuttuvat, automaattinen kohdistus lasketaan uudelleen. Korjaus voi
+  palauttaa velkaa näkyviin. Vanha historiatilannekuva säilyy.
+
+Tietoturvapäivitykset: Vite 8.4.2, @grpc/grpc-js 1.14.5 ja websocket-driver 0.8.3;
+lukitustiedosto päivittää myös re2js:n ja source-map-js:n korjattuihin versioihin.
+Firebase pysyy versiossa 12.18.0; sovelluksessa ei käytössä olevia Firestore- ja
+gRPC-riippuvuuksia ei korjata alentamalla Firebasea vanhaan pääversioon.
+GitHubin Node 24 -testiympäristössä riippuvuuksien tarkistus ei löydä näiden
+päivitysten jälkeen yhtään npm-haavoittuvuutta. CI tarkistaa jatkossa testit,
+tuotantokoonnin ja riippuvuuksien auditin samalla täsmällisellä lukitustiedostolla.
+
+Tämän muutoksen työaikojen tarkistus ei lukenut kirjautumisen takana olevaa
+tuotantoaineistoa kehityskoneelle. Nykyinen aineisto tarkistetaan kirjautuneen
+käyttäjän näkymässä; palvelimen käyttöoikeuksia tai raakamerkintöjä ei muuteta.

@@ -7,6 +7,103 @@
   line-height: 1.5;
   text-align: left;
 }
+.wt-calendar h3 {
+  margin: 12px 0;
+  text-transform: capitalize;
+}
+.wt-calendar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  font-size: 13px;
+  margin: 14px 0;
+  color: #435b66;
+}
+.wt-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.wt-calendar-weekday {
+  text-align: center;
+  padding: 8px;
+  font-weight: 700;
+}
+.wt-page .wt-calendar-day {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  align-items: start;
+  gap: 5px;
+  padding: 12px;
+  min-height: 132px;
+  border: 1px solid #d7e2db;
+  border-radius: 9px;
+  background: #f5f7f6;
+  color: #193b37;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.wt-page .wt-calendar-day strong {
+  font-size: 19px;
+}
+.wt-page .wt-calendar-normal {
+  background: #e4efdf;
+}
+.wt-page .wt-calendar-medium {
+  background: #fff0c4;
+  border-color: #dfc77b;
+}
+.wt-page .wt-calendar-high {
+  background: #fae1d6;
+  border-color: #dbb2a1;
+}
+.wt-page .wt-calendar-missing {
+  border: 2px dashed #bb8051;
+  background: #fff9ee;
+}
+.wt-page .wt-calendar-outside {
+  opacity: 0.48;
+}
+.wt-page .wt-calendar-day[aria-pressed='true'] {
+  outline: 3px solid #245e67;
+  outline-offset: -3px;
+}
+.wt-calendar-number {
+  font-weight: 750;
+}
+.wt-calendar-dot {
+  color: #246676;
+  font-size: 12px;
+}
+.wt-calendar-status,
+.wt-calendar-day small {
+  font-size: 12px;
+}
+.wt-calendar-detail {
+  margin-top: 18px;
+  border-top: 1px solid #dbe3eb;
+  padding-top: 12px;
+}
+@media (max-width: 700px) {
+  .wt-calendar-grid {
+    gap: 3px;
+  }
+  .wt-page .wt-calendar-day {
+    padding: 7px 4px;
+    min-height: 104px;
+    gap: 4px;
+  }
+  .wt-page .wt-calendar-day strong {
+    font-size: 13px;
+  }
+  .wt-calendar-status {
+    font-size: 10px;
+  }
+  .wt-calendar-day small {
+    display: none;
+  }
+}
 .wt-rest-summary {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));

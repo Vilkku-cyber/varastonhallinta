@@ -36,6 +36,7 @@ function reviewed() {
         d.id,
         {
           confirmed: true,
+          autoAllocate: false,
           basis: 'continuity25',
           reason: 'Välttämätön toiminnan jatkuvuuden turvaaminen',
         },
@@ -318,4 +319,57 @@ test('weekly deviation remains unconfirmed until the actual replacement amount i
   assert.equal(result.debts.find((d) => d.id === debt.id).required, 60);
   assert.equal(result.debts.find((d) => d.id === debt.id).confirmed, true);
   assert.equal(result.debts.find((d) => d.id === debt.id).deadline, '2027-02-02');
+});
+
+const automaticReviews = () => {
+  const rest = reviewed();
+  for (const r of Object.values(rest.reviews)) r.autoAllocate = true;
+  return rest;
+};
+test('reviewed grounds automatically allocate 200 minutes to a closed 14h20 gap without mutating records', () => {
+  const rest = automaticReviews(),
+    before = structuredClone(rest);
+  const entries = [...shifts, work('2026-11-19T06:20', '2026-11-19T14:20')];
+  const clock = Date.parse(at('2026-11-19T15:00'));
+  const r = calculateRest(entries, clock, null, rest);
+  assert.equal(r.repaid, 200);
+  assert.equal(r.remaining, 0);
+  assert.deepEqual(rest, before);
+  assert.deepEqual(
+    r.debts.filter((d) => d.type === 'daily').map((d) => d.receipts[0].source),
+    ['automatic', 'automatic'],
+  );
+  assert.equal(calculateRest(entries, clock, null, rest).repaid, 200);
+  assert.equal(calculateRest(shifts, clock, null, rest).repaid, 0);
+  assert.equal(calculateRest(entries, clock, null, {}).repaid, 0);
+});
+test('automatic allocation never uses future or unfinished closing entries or spends ordinary weekly rest', () => {
+  const rest = automaticReviews(),
+    clock = Date.parse(at('2026-11-19T07:00'));
+  const unfinished = [...shifts, work('2026-11-19T06:20', '2026-11-19T14:20')];
+  assert.equal(calculateRest(unfinished, clock, null, rest).repaid, 0);
+  const weekly = [...shifts, work('2026-11-20T03:00', '2026-11-20T11:00')];
+  assert.equal(calculateRest(weekly, Date.parse(at('2026-11-20T12:00')), null, rest).repaid, 0);
+});
+test('new work inside a previously credited gap removes automatic credit and disabling automatic mode preserves manual control', () => {
+  const rest = automaticReviews(),
+    clock = Date.parse(at('2026-11-19T15:00'));
+  const closed = [...shifts, work('2026-11-19T06:20', '2026-11-19T14:20')];
+  const changed = [...closed, work('2026-11-19T01:00', '2026-11-19T02:00')];
+  assert.equal(calculateRest(closed, clock, null, rest).repaid, 200);
+  assert.equal(calculateRest(changed, clock, null, rest).repaid, 0);
+  for (const r of Object.values(rest.reviews)) r.autoAllocate = false;
+  assert.equal(calculateRest(closed, clock, null, rest).repaid, 0);
+});
+test('automatic and manual credits share capacity, retain raw timestamps and cannot double count', () => {
+  const rest = automaticReviews(),
+    debts = report(rest).debts;
+  rest.allocations.one = allocation(debts[0], 82);
+  const closed = [...shifts, work('2026-11-19T06:20', '2026-11-19T14:20')],
+    before = structuredClone(closed);
+  const r = calculateRest(closed, Date.parse(at('2026-11-19T15:00')), null, rest);
+  assert.equal(r.repaid, 200);
+  assert.equal(r.invalidAllocations.length, 0);
+  assert.deepEqual(closed, before);
+  assert.equal(r.debts.find((d) => d.id === debts[0].id).receipts.length, 1);
 });

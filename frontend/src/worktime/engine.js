@@ -53,6 +53,10 @@ export function formatMinutes(value = 0) {
     .join(' ');
 }
 export function validateEntry(entry) {
+  if (!entry || !['work', 'off'].includes(entry.kind))
+    throw new Error('Merkinnän tyyppi ei ole kelvollinen.');
+  if (entry.breaks != null && !Array.isArray(entry.breaks))
+    throw new Error('Taukojen rakenne ei ole kelvollinen.');
   if (entry.kind === 'off') {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(entry.date) || addDays(entry.date, 0) !== entry.date)
       throw new Error('Anna kelvollinen päivämäärä.');
@@ -67,8 +71,9 @@ export function validateEntry(entry) {
   let sum = 0,
     previousEnd = Date.parse(entry.start);
   for (const b of [...(entry.breaks || [])].sort((a, b) =>
-    String(a.start).localeCompare(String(b.start)),
+    String(a?.start).localeCompare(String(b?.start)),
   )) {
+    if (!b || typeof b !== 'object') throw new Error('Tauon tiedot eivät ole kelvollisia.');
     const minutes = b.start ? duration(b.start, b.end) : Number(b.minutes);
     if (!Number.isFinite(minutes) || minutes < 0)
       throw new Error('Tauon keston pitää olla vähintään 0 minuuttia.');
