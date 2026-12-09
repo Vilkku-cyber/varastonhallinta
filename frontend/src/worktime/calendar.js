@@ -33,7 +33,7 @@ export function monthGrid(month, entries, result, now = Date.now(), active = nul
         : unfinished
           ? 'Kesken'
           : shifts.length
-            ? 'Kirjattu'
+            ? 'Merkityt työvuorot'
             : !tracked
               ? 'Ei seurannassa'
               : date > today
