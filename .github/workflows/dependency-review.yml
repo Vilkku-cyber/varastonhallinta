@@ -1,0 +1,24 @@
+name: Dependency review
+on:
+  push:
+    branches: [codex/worktime-calendar-security]
+    paths: ['frontend/package*.json', '.github/workflows/dependency-review.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Read dependency advisories
+        working-directory: frontend
+        shell: bash
+        run: |
+          npm audit --json > audit.json || true
+          node -e 'const fs=require("fs");const a=JSON.parse(fs.readFileSync("audit.json"));console.log("AUDIT_REPORT_START");console.log(JSON.stringify(a));console.log("AUDIT_REPORT_END");if(a.error)process.exit(1)'
+          npm outdated --json > outdated.json || true
+          node -e 'console.log("OUTDATED_START");console.log(require("fs").readFileSync("outdated.json","utf8"));console.log("OUTDATED_END")'
